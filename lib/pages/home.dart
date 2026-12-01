@@ -42,7 +42,7 @@ class HomePage extends StatelessWidget {
             width: 4,
             height: 4,
             decoration: const BoxDecoration(
-              color: Color(0x66C97B4A),
+              color: Color(0x667C4DFF),
               shape: BoxShape.circle,
             ),
           ),

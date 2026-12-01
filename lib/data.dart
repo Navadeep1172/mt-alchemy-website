@@ -102,11 +102,42 @@ class ServiceItem {
 class CurriculumItem {
   final String title;
   final String type; // Video, PDF, Quiz, Text
-  const CurriculumItem(this.title, this.type);
+  final String? videoId; // YouTube id for Video lessons
+  const CurriculumItem(this.title, this.type, {this.videoId});
 
-  Map<String, dynamic> toJson() => {'title': title, 'type': type};
-  factory CurriculumItem.fromJson(Map<String, dynamic> j) =>
-      CurriculumItem(j['title'] as String, j['type'] as String);
+  Map<String, dynamic> toJson() => {
+        'title': title,
+        'type': type,
+        if (videoId != null) 'videoId': videoId,
+      };
+  factory CurriculumItem.fromJson(Map<String, dynamic> j) => CurriculumItem(
+        j['title'] as String,
+        j['type'] as String,
+        videoId: j['videoId'] as String?,
+      );
+}
+
+/// A curated external lecture (e.g. a YouTube talk) shown alongside a lesson.
+class Video {
+  final String id; // YouTube video id
+  final String title;
+  final String channel;
+  final String duration;
+  const Video(this.id, this.title, this.channel, this.duration);
+
+  String get thumbnail => 'https://i.ytimg.com/vi/$id/hqdefault.jpg';
+  String get embedUrl =>
+      'https://www.youtube-nocookie.com/embed/$id?rel=0&modestbranding=1';
+  String get watchUrl => 'https://www.youtube.com/watch?v=$id';
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'title': title, 'channel': channel, 'duration': duration};
+  factory Video.fromJson(Map<String, dynamic> j) => Video(
+        j['id'] as String,
+        j['title'] as String,
+        j['channel'] as String,
+        j['duration'] as String,
+      );
 }
 
 class Course {
@@ -123,6 +154,7 @@ class Course {
   final String description;
   final List<String> objectives;
   final List<CurriculumItem> curriculum;
+  final List<Video> relatedVideos;
   final String status; // Draft | Published | Archived
   const Course({
     required this.id,
@@ -138,6 +170,7 @@ class Course {
     required this.description,
     required this.objectives,
     required this.curriculum,
+    this.relatedVideos = const [],
     this.status = 'Published',
   });
 
@@ -154,6 +187,7 @@ class Course {
     String? description,
     List<String>? objectives,
     List<CurriculumItem>? curriculum,
+    List<Video>? relatedVideos,
     String? status,
   }) =>
       Course(
@@ -170,6 +204,7 @@ class Course {
         description: description ?? this.description,
         objectives: objectives ?? this.objectives,
         curriculum: curriculum ?? this.curriculum,
+        relatedVideos: relatedVideos ?? this.relatedVideos,
         status: status ?? this.status,
       );
 
@@ -187,6 +222,7 @@ class Course {
         'description': description,
         'objectives': objectives,
         'curriculum': curriculum.map((c) => c.toJson()).toList(),
+        'relatedVideos': relatedVideos.map((v) => v.toJson()).toList(),
         'status': status,
       };
 
@@ -206,6 +242,10 @@ class Course {
         curriculum: (j['curriculum'] as List)
             .map((e) => CurriculumItem.fromJson(e as Map<String, dynamic>))
             .toList(),
+        relatedVideos: (j['relatedVideos'] as List?)
+                ?.map((e) => Video.fromJson(e as Map<String, dynamic>))
+                .toList() ??
+            const [],
         status: j['status'] as String? ?? 'Published',
       );
 }
@@ -341,11 +381,24 @@ const courses = <Course>[
       'Practise empathy in conversations',
     ],
     curriculum: [
-      CurriculumItem('Introduction to Emotional Intelligence', 'Video'),
-      CurriculumItem('Self-Awareness & Self-Regulation', 'Video'),
+      CurriculumItem('Introduction to Emotional Intelligence', 'Video',
+          videoId: 'Y7m9eNoB3NU'),
+      CurriculumItem('Self-Awareness & Self-Regulation', 'Video',
+          videoId: 'r3wyCxHtGd0'),
       CurriculumItem('Empathy & Social Skills', 'PDF'),
-      CurriculumItem('EQ at the Workplace', 'Video'),
+      CurriculumItem('EQ at the Workplace', 'Video', videoId: '-hoo_dIOP8k'),
       CurriculumItem('Knowledge Check', 'Quiz'),
+    ],
+    relatedVideos: [
+      Video('Y7m9eNoB3NU', 'Daniel Goleman Introduces Emotional Intelligence',
+          'Big Think', '5:31'),
+      Video('r3wyCxHtGd0', "Why Aren't We More Compassionate? | Daniel Goleman",
+          'TED', '13:14'),
+      Video('1Evwgu369Jw', 'Brené Brown on Empathy', 'RSA', '2:54'),
+      Video('H14bBuluwB8', 'Grit: The Power of Passion and Perseverance',
+          'TED', '6:12'),
+      Video('-hoo_dIOP8k', 'Social Intelligence | Daniel Goleman',
+          'Talks at Google', '55:53'),
     ],
   ),
   Course(
@@ -367,10 +420,19 @@ const courses = <Course>[
       'Build a daily mindfulness habit',
     ],
     curriculum: [
-      CurriculumItem('What Mindfulness Really Is', 'Video'),
-      CurriculumItem('Breathing & Grounding', 'Video'),
+      CurriculumItem('What Mindfulness Really Is', 'Video',
+          videoId: 'qzR62JJCMBQ'),
+      CurriculumItem('Breathing & Grounding', 'Video', videoId: 'RcGyVTAoXEU'),
       CurriculumItem('Mindful Communication', 'PDF'),
       CurriculumItem('Reflection Quiz', 'Quiz'),
+    ],
+    relatedVideos: [
+      Video('qzR62JJCMBQ', 'All It Takes Is 10 Mindful Minutes | Andy Puddicombe',
+          'TED', '9:24'),
+      Video('RcGyVTAoXEU', 'How to Make Stress Your Friend | Kelly McGonigal',
+          'TED', '14:28'),
+      Video('fLJsdqxnZb0', 'The Happy Secret to Better Work | Shawn Achor',
+          'TED', '12:21'),
     ],
   ),
   Course(
@@ -392,12 +454,25 @@ const courses = <Course>[
       'Lead high-trust teams',
     ],
     curriculum: [
-      CurriculumItem('Leadership in an AI-Driven World', 'Video'),
-      CurriculumItem('Vision & Clarity', 'Video'),
-      CurriculumItem('Coaching Conversations', 'Video'),
+      CurriculumItem('Leadership in an AI-Driven World', 'Video',
+          videoId: 'u4ZoJKF_VuA'),
+      CurriculumItem('Vision & Clarity', 'Video', videoId: 'qp0HIF3SfI4'),
+      CurriculumItem('Coaching Conversations', 'Video', videoId: 'Ks-_Mh1QhMc'),
       CurriculumItem('Feedback That Works', 'PDF'),
-      CurriculumItem('Leading Through Change', 'Video'),
+      CurriculumItem('Leading Through Change', 'Video', videoId: 'H14bBuluwB8'),
       CurriculumItem('Leadership Assessment', 'Quiz'),
+    ],
+    relatedVideos: [
+      Video('qp0HIF3SfI4', 'How Great Leaders Inspire Action | Simon Sinek',
+          'TED', '17:48'),
+      Video('u4ZoJKF_VuA', 'Start With Why | Simon Sinek', 'TEDxPugetSound',
+          '18:34'),
+      Video('Ks-_Mh1QhMc', 'Your Body Language May Shape Who You Are | Amy Cuddy',
+          'TED', '21:03'),
+      Video('LhoLuui9gX8', 'Building a Psychologically Safe Workplace | Amy Edmondson',
+          'TEDxHGSE', '12:39'),
+      Video('H14bBuluwB8', 'Grit: The Power of Passion and Perseverance',
+          'TED', '6:12'),
     ],
   ),
   Course(
@@ -414,10 +489,20 @@ const courses = <Course>[
     description: 'Listen deeply, speak clearly and handle difficult conversations with grace.',
     objectives: ['Listen actively', 'Structure a message', 'Handle conflict calmly'],
     curriculum: [
-      CurriculumItem('Active Listening', 'Video'),
+      CurriculumItem('Active Listening', 'Video', videoId: '1Evwgu369Jw'),
       CurriculumItem('Structuring Your Message', 'PDF'),
-      CurriculumItem('Difficult Conversations', 'Video'),
+      CurriculumItem('Difficult Conversations', 'Video',
+          videoId: 'iCvmsMzlF7o'),
       CurriculumItem('Practice Quiz', 'Quiz'),
+    ],
+    relatedVideos: [
+      Video('eIho2S0ZahI', 'How to Speak So That People Want to Listen | Julian Treasure',
+          'TED', '9:58'),
+      Video('1Evwgu369Jw', 'Brené Brown on Empathy', 'RSA', '2:54'),
+      Video('c0KYU2j0TM4', 'The Power of Introverts | Susan Cain', 'TED',
+          '19:04'),
+      Video('iCvmsMzlF7o', 'The Power of Vulnerability | Brené Brown', 'TED',
+          '20:19'),
     ],
   ),
   Course(
@@ -434,11 +519,21 @@ const courses = <Course>[
     description: 'Turn a group of individuals into a trusting, collaborative team.',
     objectives: ['Build psychological safety', 'Define team norms', 'Run great meetings'],
     curriculum: [
-      CurriculumItem('Stages of Team Development', 'Video'),
-      CurriculumItem('Trust & Psychological Safety', 'Video'),
+      CurriculumItem('Stages of Team Development', 'Video',
+          videoId: 'LhoLuui9gX8'),
+      CurriculumItem('Trust & Psychological Safety', 'Video',
+          videoId: 'iCvmsMzlF7o'),
       CurriculumItem('Team Norms', 'PDF'),
-      CurriculumItem('Collaboration Tools', 'Video'),
+      CurriculumItem('Collaboration Tools', 'Video', videoId: 'c0KYU2j0TM4'),
       CurriculumItem('Team Health Quiz', 'Quiz'),
+    ],
+    relatedVideos: [
+      Video('LhoLuui9gX8', 'Building a Psychologically Safe Workplace | Amy Edmondson',
+          'TEDxHGSE', '12:39'),
+      Video('iCvmsMzlF7o', 'The Power of Vulnerability | Brené Brown', 'TED',
+          '20:19'),
+      Video('c0KYU2j0TM4', 'The Power of Introverts | Susan Cain', 'TED',
+          '19:04'),
     ],
   ),
   Course(
@@ -455,10 +550,19 @@ const courses = <Course>[
     description: 'Protect your energy, spot burnout early and support the people around you.',
     objectives: ['Spot burnout signals', 'Protect personal energy', 'Support colleagues'],
     curriculum: [
-      CurriculumItem('Understanding Burnout', 'Video'),
-      CurriculumItem('Energy Management', 'Video'),
+      CurriculumItem('Understanding Burnout', 'Video',
+          videoId: 'M9l_lpYnzhI'),
+      CurriculumItem('Energy Management', 'Video', videoId: 'RcGyVTAoXEU'),
       CurriculumItem('Supporting Others', 'PDF'),
       CurriculumItem('Well-being Check', 'Quiz'),
+    ],
+    relatedVideos: [
+      Video('RcGyVTAoXEU', 'How to Make Stress Your Friend | Kelly McGonigal',
+          'TED', '14:28'),
+      Video('fLJsdqxnZb0', 'The Happy Secret to Better Work | Shawn Achor',
+          'TED', '12:21'),
+      Video('M9l_lpYnzhI', 'The Future of Work | Jen Fisher', 'TEDxMiami',
+          '14:12'),
     ],
   ),
 ];

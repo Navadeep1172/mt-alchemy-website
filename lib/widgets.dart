@@ -1022,7 +1022,7 @@ class CtaBand extends StatelessWidget {
             trigger: RevealTrigger.scroll,
             child: Text(title,
                 textAlign: TextAlign.center,
-                style: heading(30, color: Color(0xFFF7F4EC))),
+                style: heading(30, color: Brand.sageLight)),
           ),
           const SizedBox(height: 22),
           Reveal(
@@ -1031,7 +1031,7 @@ class CtaBand extends StatelessWidget {
             child: FilledButton(
                 style: FilledButton.styleFrom(
                     backgroundColor: Brand.clay,
-                    foregroundColor: Brand.ink),
+                    foregroundColor: Colors.white),
                 onPressed: () => go(context, path),
                 child: Text(label)),
           ),

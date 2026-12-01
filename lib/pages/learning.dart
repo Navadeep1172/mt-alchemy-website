@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../data.dart';
+import '../lecture_notes.dart';
 import '../motion.dart';
 import '../session.dart';
 import '../theme.dart';
+import '../video_embed.dart';
 import '../widgets.dart';
 
 /// ---------------------------------------------------------------------------
@@ -282,6 +284,7 @@ class _CoursePlayerPageState extends State<CoursePlayerPage> {
   int _index = 0;
   late double _progress;
   late final Set<int> _completed;
+  String? _activeVideoId;
 
   @override
   void initState() {
@@ -294,6 +297,99 @@ class _CoursePlayerPageState extends State<CoursePlayerPage> {
         (_progress * widget.course.curriculum.length).floor().clamp(0,
             widget.course.curriculum.length);
     _completed = {for (var i = 0; i < done; i++) i};
+    _activeVideoId = _videoForLesson(_index);
+  }
+
+  /// The YouTube id to feature for the lesson at [i]: the lesson's own video,
+  /// or the first related lecture when the lesson has none.
+  String? _videoForLesson(int i) {
+    final item = widget.course.curriculum[i];
+    if (item.type != 'Video') return null;
+    if (item.videoId != null) return item.videoId;
+    final related = widget.course.relatedVideos;
+    return related.isEmpty ? null : related.first.id;
+  }
+
+  void _selectLesson(int i) {
+    setState(() {
+      _index = i;
+      _activeVideoId = _videoForLesson(i);
+    });
+  }
+
+  Video? _findVideo(String id) {
+    for (final v in widget.course.relatedVideos) {
+      if (v.id == id) return v;
+    }
+    return null;
+  }
+
+  /// The learning content area: an embedded YouTube player for video lessons,
+  /// or a branded placeholder for PDF / Quiz / text content.
+  Widget _lessonMedia(CurriculumItem item) {
+    final videoId = _activeVideoId;
+    if (item.type == 'Video' && videoId != null) {
+      final video = _findVideo(videoId);
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: VideoEmbed(videoId: videoId),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          const Icon(Icons.play_circle_outline, size: 16, color: Brand.sage),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              video == null
+                  ? item.title
+                  : 'Now playing: ${video.title} · ${video.channel}',
+              style: body(13, color: Brand.grey),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () => openExternal(video?.watchUrl ??
+                'https://www.youtube.com/watch?v=$videoId'),
+            icon: const Icon(Icons.open_in_new, size: 15),
+            label: const Text('Watch on YouTube'),
+          ),
+        ]),
+      ]);
+    }
+    return Container(
+      height: 280,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Brand.green,
+        borderRadius: BorderRadius.circular(14),
+        image: DecorationImage(
+            image: AssetImage(widget.course.image),
+            fit: BoxFit.cover,
+            colorFilter: const ColorFilter.mode(
+                Color(0x99101A3C), BlendMode.darken)),
+      ),
+      alignment: Alignment.center,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(
+          switch (item.type) {
+            'Video' => Icons.play_circle_fill,
+            'Quiz' => Icons.quiz,
+            'PDF' => Icons.picture_as_pdf,
+            _ => Icons.article,
+          },
+          size: 64,
+          color: Brand.clay,
+        ),
+        const SizedBox(height: 10),
+        Text('$item.type content loads here',
+            style: body(14, color: Colors.white70)),
+      ]),
+    );
   }
 
   @override
@@ -327,7 +423,7 @@ class _CoursePlayerPageState extends State<CoursePlayerPage> {
                 style: body(14,
                     weight: i == _index ? FontWeight.w700 : FontWeight.w400)),
             selected: i == _index,
-            onTap: () => setState(() => _index = i),
+            onTap: () => _selectLesson(i),
           ),
         ]),
       ),
@@ -348,35 +444,44 @@ class _CoursePlayerPageState extends State<CoursePlayerPage> {
         ]),
         const SizedBox(height: 16),
         // Modular learning content area
+        _lessonMedia(item),
+        const SizedBox(height: 14),
         Container(
-          height: 280,
-          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: Brand.green,
-            borderRadius: BorderRadius.circular(14),
-            image: DecorationImage(
-                image: AssetImage(widget.course.image),
-                fit: BoxFit.cover,
-                colorFilter: const ColorFilter.mode(
-                    Color(0x99172A20), BlendMode.darken)),
+            color: Brand.sageTint,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Brand.line),
           ),
-          alignment: Alignment.center,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(
-              switch (item.type) {
-                'Video' => Icons.play_circle_fill,
-                'Quiz' => Icons.quiz,
-                'PDF' => Icons.picture_as_pdf,
-                _ => Icons.article,
-              },
-              size: 64,
-              color: Brand.clay,
-            ),
-            const SizedBox(height: 10),
-            Text('$item.type content loads here',
-                style: body(14, color: Colors.white70)),
-          ]),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.description_outlined,
+                    size: 18, color: Brand.green),
+                const SizedBox(width: 8),
+                Text('Lecture notes for this lesson',
+                    style: body(13.5, weight: FontWeight.w600)),
+              ]),
+              TextButton.icon(
+                onPressed: () => showLectureNotes(context, widget.course, item),
+                icon: const Icon(Icons.download_outlined, size: 17),
+                label: const Text('Download Lecture Notes'),
+              ),
+            ],
+          ),
         ),
+        if (widget.course.relatedVideos.isNotEmpty) ...[
+          const SizedBox(height: 26),
+          _RelatedVideos(
+            videos: widget.course.relatedVideos,
+            activeId: _activeVideoId,
+            onSelect: (v) => setState(() => _activeVideoId = v.id),
+          ),
+        ],
         const SizedBox(height: 20),
         // Progress
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -390,7 +495,7 @@ class _CoursePlayerPageState extends State<CoursePlayerPage> {
         // Previous / Mark Complete / Next
         Wrap(spacing: 12, runSpacing: 12, children: [
           OutlinedButton.icon(
-            onPressed: _index > 0 ? () => setState(() => _index--) : null,
+            onPressed: _index > 0 ? () => _selectLesson(_index - 1) : null,
             icon: const Icon(Icons.chevron_left),
             label: const Text('Previous'),
           ),
@@ -415,14 +520,12 @@ class _CoursePlayerPageState extends State<CoursePlayerPage> {
           OutlinedButton.icon(
             onPressed: _index < widget.course.curriculum.length - 1
                 ? () {
-                    setState(() {
-                      if (widget.course.curriculum[_index].type == 'Quiz') {
-                        Navigator.pushNamed(context, '/quiz',
-                            arguments: widget.course);
-                      } else {
-                        _index++;
-                      }
-                    });
+                    if (widget.course.curriculum[_index].type == 'Quiz') {
+                      Navigator.pushNamed(context, '/quiz',
+                          arguments: widget.course);
+                    } else {
+                      _selectLesson(_index + 1);
+                    }
                   }
                 : () => Navigator.pushNamed(context, '/certificate',
                     arguments: widget.course),
@@ -456,6 +559,138 @@ class _CoursePlayerPageState extends State<CoursePlayerPage> {
       ),
     ]);
   }
+}
+
+/// Horizontal list of curated external lectures shown under a lesson. Tapping a
+/// card loads it into the main player.
+class _RelatedVideos extends StatelessWidget {
+  final List<Video> videos;
+  final String? activeId;
+  final ValueChanged<Video> onSelect;
+  const _RelatedVideos({
+    required this.videos,
+    required this.activeId,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.video_library_outlined,
+                size: 20, color: Brand.green),
+            const SizedBox(width: 8),
+            Text('Related lectures', style: heading(18)),
+          ]),
+          const SizedBox(height: 4),
+          Text('More talks and lectures to deepen this lesson.',
+              style: body(13, color: Brand.grey)),
+          const SizedBox(height: 14),
+          Wrap(spacing: 14, runSpacing: 14, children: [
+            for (final v in videos)
+              _RelatedVideoCard(
+                video: v,
+                active: v.id == activeId,
+                onTap: () => onSelect(v),
+              ),
+          ]),
+        ],
+      );
+}
+
+class _RelatedVideoCard extends StatelessWidget {
+  final Video video;
+  final bool active;
+  final VoidCallback onTap;
+  const _RelatedVideoCard({
+    required this.video,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 220,
+        child: Panel(
+          padding: EdgeInsets.zero,
+          radius: 12,
+          borderColor: active ? Brand.green : null,
+          onTap: onTap,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ClipRRect(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(12)),
+              child: Stack(children: [
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.network(
+                    video.thumbnail,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: Brand.sageTint,
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.smart_display_outlined,
+                          color: Brand.green, size: 34),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.play_arrow_rounded,
+                          color: Brand.green, size: 26),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 6,
+                  bottom: 6,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(video.duration,
+                        style: body(10.5, color: Colors.white)),
+                  ),
+                ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(video.title,
+                      style: body(13, weight: FontWeight.w600),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 4),
+                  Text(video.channel, style: body(11.5, color: Brand.grey)),
+                  if (active) ...[
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      const Icon(Icons.equalizer, size: 13, color: Brand.green),
+                      const SizedBox(width: 4),
+                      Text('Now playing',
+                          style: body(11,
+                              color: Brand.green, weight: FontWeight.w700)),
+                    ]),
+                  ],
+                ],
+              ),
+            ),
+          ]),
+        ),
+      );
 }
 
 /// ---------------------------------------------------------------------------

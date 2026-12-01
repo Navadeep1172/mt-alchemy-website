@@ -1,42 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// MT Alchemy brand palette: warm ivory canvas, forest green and terracotta
-/// clay. Deliberately no blue: green carries the human, grounded consultancy
-/// voice, clay marks the moments that need action, and sage keeps secondary
-/// detail quiet.
+/// MT Alchemy brand palette from the course brief: Deep Blue, Soft Yellow and
+/// Purple. Deep blue carries the professional consultancy voice, soft yellow
+/// highlights the human / mindful moments, and purple marks action and the
+/// alchemy spark.
 class Brand {
-  /// Deep forest - dark bands, footer, CTA panel.
-  static const forestDark = Color(0xFF1E3226);
+  /// Deep navy - dark bands, footer, CTA panel.
+  static const forestDark = Color(0xFF101A3C);
 
   /// Primary brand colour - headings, primary surfaces, primary buttons.
-  static const green = Color(0xFF2F6B4F);
+  static const green = Color(0xFF1E40AF);
 
-  /// Darker green for hover states.
-  static const greenDeep = Color(0xFF24523C);
+  /// Deeper blue for hover states.
+  static const greenDeep = Color(0xFF172F86);
 
-  /// Lighter green for gradients and supporting surfaces.
-  static const greenLight = Color(0xFF4C8F6B);
+  /// Lighter blue for gradients and supporting surfaces.
+  static const greenLight = Color(0xFF3B63D6);
 
-  /// Accent clay - calls to action and the alchemy spark.
-  static const clay = Color(0xFFC97B4A);
+  /// Accent purple - calls to action and the alchemy spark.
+  static const clay = Color(0xFF7C4DFF);
 
-  /// Deeper clay for hover states and fills that carry ivory text.
-  static const clayDeep = Color(0xFFA8542E);
+  /// Deeper purple for hover states and fills that carry white text.
+  static const clayDeep = Color(0xFF5B2FC9);
 
-  /// Secondary accent - muted sage for progress and detail.
-  static const sage = Color(0xFF7E9B87);
-  static const sageLight = Color(0xFFA8C0AE);
+  /// Secondary accent - soft yellow for progress and detail.
+  static const sage = Color(0xFFB7791F);
+  static const sageLight = Color(0xFFFFD66B);
 
-  /// Pale sage wash for tinted panels.
-  static const sageTint = Color(0xFFEDF3EC);
+  /// Pale yellow wash for tinted panels.
+  static const sageTint = Color(0xFFFFF7E3);
 
-  /// Warm neutral surfaces.
-  static const mist = Color(0xFFF8F5EF);
-  static const paper = Color(0xFFFCFAF6);
-  static const ink = Color(0xFF22221E);
-  static const grey = Color(0xFF6B6A63);
-  static const line = Color(0xFFE6E1D7);
+  /// Cool neutral surfaces.
+  static const mist = Color(0xFFF4F6FF);
+  static const paper = Color(0xFFFCFCFF);
+  static const ink = Color(0xFF1B2140);
+  static const grey = Color(0xFF5C6685);
+  static const line = Color(0xFFE0E6F5);
   static const success = Color(0xFF2E9E6B);
 }
 
@@ -96,7 +96,7 @@ ThemeData buildTheme() {
           if (states.contains(WidgetState.pressed)) return Brand.forestDark;
           return Brand.green;
         }),
-        foregroundColor: const WidgetStatePropertyAll(Color(0xFFF7F4EC)),
+        foregroundColor: const WidgetStatePropertyAll(Colors.white),
         padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(horizontal: 24, vertical: 18)),
         shape: WidgetStatePropertyAll(

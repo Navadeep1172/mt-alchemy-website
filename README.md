@@ -135,10 +135,18 @@ swaps the Login button for an account menu, and the shared `PortalScaffold`
 
 ## Brand
 
-Forest `#1E3226` · Green `#2F6B4F` · Clay `#C97B4A` · Sage `#7E9B87` on a warm
-ivory canvas (`paper #FCFAF6`, `mist #F8F5EF`, `sageTint #EDF3EC`), defined in
-`lib/theme.dart` (`Brand`, `buildTheme()`). Forest anchors headings and dark
-bands, green carries the consultancy voice and primary actions, clay marks
-calls to action and accents, and sage is reserved for progress and secondary
-detail. Small text colours were chosen to keep AA contrast on their
-backgrounds.
+Deep Blue `#1E40AF` · Soft Yellow `#FFD66B` · Purple `#7C4DFF` on a cool ivory
+canvas (`paper #FCFCFF`, `mist #F4F6FF`, `sageTint #FFF7E3`), defined in
+`lib/theme.dart` (`Brand`, `buildTheme()`). Deep navy `#101A3C` anchors dark
+bands, deep blue carries the consultancy voice and primary actions, purple
+marks calls to action and the alchemy spark, and soft yellow is reserved for
+progress and secondary detail. Small text colours were chosen to keep AA
+contrast on their backgrounds.
+
+## Learning player
+
+Video lessons render a real YouTube iframe on the web (`lib/video_embed_web.dart`)
+with a "Watch on YouTube" fallback if embedding is blocked. Every lesson has a
+**Download Lecture Notes** action: `lib/lecture_notes.dart` builds a branded PDF
+from the course content and saves it directly from the browser (no backend
+needed), with a copy-to-clipboard option for the same notes.
